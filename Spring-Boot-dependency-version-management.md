@@ -2,5 +2,5 @@ Spring boot starters in this repository support both Spring Boot 1.5.x and Sprin
 
 Spring Boot Version | Branch |
 ---|---|
-1.5.4.RELEASE|[0.1.x](https://github.com/Microsoft/azure-spring-boot/tree/0.1.x)
-2.0.0.RELEASE|[master](https://github.com/Microsoft/azure-spring-boot/tree/master)
+1.5.11.RELEASE|[0.1.x](https://github.com/Microsoft/azure-spring-boot/tree/0.1.x)
+2.0.1.RELEASE|[master](https://github.com/Microsoft/azure-spring-boot/tree/master)
