@@ -1,6 +1,22 @@
 # Integrate AAD B2C OpenId Connect with Spring Security.
+
+## Overview
+Almost all spring web applications are sensitive to security, they may leverage spring security framework to customizable authentication and access-control.
+Assume there is one web application with spring security. One use sign-in process may take the process in steps:
+
+* User enters username and password.
+* The spring security framework will place the information into an `Authentication` instance.
+* The instance of `Authentication` will be passed to the authenticate method of `AuthenticationManager`.
+* The `Authentication` instance will loop throught all `AuthenticationProviders` which provide `authenticate` method.
+* The `AuthenticationProvider` will leverage its `UserDetailService` and return the `UserDetails` if success.
+* The web application need to implement the `UserDetailService` to generate `User` and store it to `SecurityContextHolder`.
+
+**But for now you may have a better choose for `UserDetailService` for web application, leverage AAD B2C as outSourcer and delegate the authentication to AAD B2C.**
+
+We may talk about the topic in differenct scenario for AAD B2C integration with spring security.
+
 ## Sign In/Up/Out
-### Native workflow of customer application leverage AAD B2C.
+### Direct workflow of customer application leverage AAD B2C.
 
 ![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
 
