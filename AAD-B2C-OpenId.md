@@ -34,6 +34,9 @@ Finally, when user try to sign out from the customer application, the spring sec
 ```java
 http.logoutSuccessHandler(new AADB2CLogoutSuccessHandler());
 ```
+### Spring security workflow of customer application leverage AAD B2C.
+
+![AAD-B2C-openId-spring-security](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-openid-workflow-with-sprint-security.png)
 
 
-
+### To be continue...
