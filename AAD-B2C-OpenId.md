@@ -1,5 +1,39 @@
-### Integrate AAD B2C OpenId Connect with Spring Security.
+# Integrate AAD B2C OpenId Connect with Spring Security.
+## Sign In/Up/Out
+### Native workflow of customer application leverage AAD B2C.
 
-#### Sign In/Up/Out
+![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
 
-* Native workflow of customer application leverage AAD B2C.
+* First the user try to access protected resource from customer application.
+* Then the customer application will redirect to AAD B2C login page.
+* After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token and(or) code.
+* Customer application get the id_token and(or) code and mark the user authenticated.
+
+### Integration with Spring Security.
+
+The integration try to make the thing and workflow more easy and friendly to customer application security implementation. With several required or optional bean provide by azure-spring-boot.
+
+* `AADB2CAuthenicationEntryPoint` implements `AuthenticationEntryPoint`
+* `AADB2CAuthenicationFilter` extends `OncePerRequestFilter`
+* `AADB2CLogoutSuccessHandler` extends `SimpleUrlLogoutSuccessHandler` implements `LogoutSuccessHandler`
+
+As AAD B2C will take care of the sign in/up/out transparent to customer application, we could better to leverage spring security login process, like `FormLogin()` or something like that. Typically we should leverage B2C with spring security like this:
+
+```java
+http.exceptionHanding().authenticationEntryPoint(new AADB2CAuthenicationEntryPoint());
+``` 
+
+Secondly, we would like to add one **Filter** to take care the id_token and(or) code redirect from AAD B2C with reply URL. In this filter, we may do some work like id_token parsing, validation, generate authentication token ... and finally update the SecurityContextHolder. The customer application security configuration may leverage this filter like this:
+
+```java
+http.addFilterBefore(new AADB2CAuthenicationFilter(), UsernamePasswordAuthenticationFilter.class);
+```
+
+Finally, when user try to sign out from the customer application, the spring security `LogoutFilter` takes care of this work elegantly. But unfortunately, the AAD B2C side doesn't know this and it consider the id_token is still alive. So we also provide one `AADB2CLogoutSuccessHandler` (optional) to tell the AAD B2C the id_token expired. 
+
+```java
+http.logoutSuccessHandler(new AADB2CLogoutSuccessHandler());
+```
+
+
+
