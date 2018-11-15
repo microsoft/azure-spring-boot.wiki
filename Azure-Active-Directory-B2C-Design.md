@@ -1,0 +1,1 @@
+The design doc for AAD B2C integration with Spring Security.
