@@ -9,7 +9,7 @@ Assume there is one web application with spring security. One use sign-in proces
 * The instance of `Authentication` will be passed to the authenticate method of `AuthenticationManager`.
 * The `Authentication` instance will loop throught all `AuthenticationProviders` which provide `authenticate` method.
 * The `AuthenticationProvider` will leverage its `UserDetailService` and return the `UserDetails` if success.
-* The web application need to implement the `UserDetailService` to generate `User` and store it to `SecurityContextHolder`.
+* The web application need to implement the `UserDetailService` to produce and manage `User` and store it to `SecurityContextHolder`.
 
 **But for now you may have a better choose of `UserDetailService` for web application, leverage AAD B2C as outSourcer and delegate the authentication to AAD B2C.**
 
