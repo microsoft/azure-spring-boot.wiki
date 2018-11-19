@@ -54,5 +54,59 @@ http.logoutSuccessHandler(new AADB2CLogoutSuccessHandler());
 
 ![AAD-B2C-openId-spring-security](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-openid-workflow-with-sprint-security.png)
 
+### Leverage above 3 beans in you web application.
+
+With some minor configuration from `application.yml`, we can leverage these 3 beans and configuration our web application security easily. The AAD B2C configuration may looks like below:
+```yaml
+azure:
+  activedirectory:
+    b2c:
+      tenant: ${your-tenant-name}
+      client-id: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      policies:
+        sign-up-or-sign-in:
+          name: B2C_1_web-app-sign-up-or-in
+          redirect-uri: http://localhost:8080
+```
+
+Within this configuration, the AAD B2C starter will create these 3 beans in above from spring context, and then you can inject them to your web security configuration.
+```java
+    private AADB2CEntryPoint aadb2CEntryPoint;
+
+    private AADB2CLogoutSuccessHandler aadb2CLogoutSuccessHandler;
+
+    private AADB2CFilter aadb2CFilter;
+
+    // Constructor injection
+    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint,
+                                    AADB2CLogoutSuccessHandler successHandler,
+                                    AADB2CFilter filter) {
+        this.aadb2CEntryPoint = entryPoint;
+        this.aadb2CLogoutSuccessHandler = successHandler;
+        this.aadb2CFilter = filter;
+    }
+
+    @Override
+    public void configure(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+                .antMatchers("/")
+                .permitAll()
+                .anyRequest()
+                .authenticated()
+                .and()
+                .exceptionHandling()
+                .authenticationEntryPoint(aadb2CEntryPoint)
+                .and()
+                .logout()
+                .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
+                .logoutSuccessHandler(aadb2CLogoutSuccessHandler).deleteCookies("JSESSIONID")
+                .and()
+                .csrf()
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .and()
+                .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
+}
+    
+```
 
 ### To be continue...
