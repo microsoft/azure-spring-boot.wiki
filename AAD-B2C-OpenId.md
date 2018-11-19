@@ -105,8 +105,7 @@ Within this configuration, the AAD B2C starter will create these 3 beans in abov
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .and()
                 .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
-}
-    
+    } 
 ```
 
 ### To be continue...
