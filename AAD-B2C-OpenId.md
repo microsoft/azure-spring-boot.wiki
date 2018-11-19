@@ -29,20 +29,20 @@ We may talk about the topic in differenct scenario for AAD B2C integration with 
 
 The integration try to make the thing and workflow more easy and friendly to customer application security implementation. With several required or optional bean provide by azure-spring-boot.
 
-* `AADB2CAuthenicationEntryPoint` implements `AuthenticationEntryPoint`
-* `AADB2CAuthenicationFilter` extends `OncePerRequestFilter`
-* `AADB2CLogoutSuccessHandler` extends `SimpleUrlLogoutSuccessHandler` implements `LogoutSuccessHandler`
+* `AADB2CEntryPoint` implements `AuthenticationEntryPoint`
+* `AADB2CFilter` extends `OncePerRequestFilter`
+* `AADB2CLogoutSuccessHandler` implements `LogoutSuccessHandler`
 
 As AAD B2C will take care of the sign in/up/out transparent to customer application, we could better to leverage spring security login process, like `FormLogin()` or something like that. Typically we should leverage B2C with spring security like this:
 
 ```java
-http.exceptionHanding().authenticationEntryPoint(new AADB2CAuthenicationEntryPoint());
+http.exceptionHanding().authenticationEntryPoint(new AADB2CEntryPoint());
 ``` 
 
 Secondly, we would like to add one **Filter** to take care the id_token and(or) code redirect from AAD B2C with reply URL. In this filter, we may do some work like id_token parsing, validation, generate authentication token ... and finally update the SecurityContextHolder. The customer application security configuration may leverage this filter like this:
 
 ```java
-http.addFilterBefore(new AADB2CAuthenicationFilter(), UsernamePasswordAuthenticationFilter.class);
+http.addFilterBefore(new AADB2CFilter(), UsernamePasswordAuthenticationFilter.class);
 ```
 
 Finally, when user try to sign out from the customer application, the spring security `LogoutFilter` takes care of this work elegantly. But unfortunately, the AAD B2C side doesn't know this and it consider the id_token is still alive. So we also provide one `AADB2CLogoutSuccessHandler` (optional) to tell the AAD B2C the id_token expired. 
