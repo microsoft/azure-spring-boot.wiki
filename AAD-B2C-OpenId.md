@@ -25,6 +25,51 @@ We may talk about the topic in differenct scenario for AAD B2C integration with 
 * After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token and(or) code.
 * Customer application get the id_token and(or) code and mark the user authenticated.
 
+### Spring Security Web-Security Configuration.
+
+Typically session `WebSecurityConfigurerAdapter` configuration may looks like below code, we leverage `authenticationEntryPoint`, `logoutSuccessHandler` and `filter` when configuring `HttpSecurity`.
+
+```java
+@Slf4j
+@EnableWebSecurity
+public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
+
+    private AADB2CEntryPoint aadb2CEntryPoint;
+
+    private AADB2CLogoutSuccessHandler aadb2CLogoutSuccessHandler;
+
+    private AADB2CFilter filter;
+
+    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint, AADB2CLogoutSuccessHandler successHandler,
+                                    AADB2CFilter filter) {
+        this.aadb2CEntryPoint = entryPoint;
+        this.aadb2CLogoutSuccessHandler = successHandler;
+        this.filter = filter;
+    }
+
+    @Override
+    public void configure(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+                .antMatchers("/", "/favicon.ico")
+                .permitAll()
+                .anyRequest()
+                .authenticated()
+                .and()
+                .exceptionHandling()
+                .authenticationEntryPoint(aadb2CEntryPoint)
+                .and()
+                .logout()
+                .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
+                .logoutSuccessHandler(aadb2CLogoutSuccessHandler).deleteCookies("JSESSIONID")
+                .and()
+                .csrf()
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .and()
+                .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
+    }
+}
+```
+
 ### Integration with Spring Security.
 
 The integration try to make the thing and workflow more easy and friendly to customer application security implementation. With several required or optional bean provide by azure-spring-boot.
@@ -66,16 +111,13 @@ azure:
       tenant: ${your-tenant-id}
       client-id: ${your-client-id}
       policies:
-        # Required
-        sign-up-or-sign-in:
+        sign-up-or-sign-in: # Required
+          name: ${your-policy-name}
+          redirect-uri: http://localhost:8080/ # Only absolute URL is supported        
+        password-reset: # Optional
           name: ${your-policy-name}
           redirect-uri: http://localhost:8080/ # Only absolute URL is supported
-        # Optional
-        password-reset:
-          name: ${your-policy-name}
-          redirect-uri: http://localhost:8080/ # Only absolute URL is supported
-        # Optional
-        profile-edit:
+        profile-edit: # Optional
           name: ${your-policy-name}
           redirect-uri: http://localhost:8080/ # Only absolute URL is supported
       # Required
@@ -87,45 +129,6 @@ azure:
 ```
 
 Within this configuration, the AAD B2C starter will create these 3 beans in above from spring context, and then you can inject them to your web security configuration.
-```java
-@Slf4j
-@EnableWebSecurity
-public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
 
-    private AADB2CEntryPoint aadb2CEntryPoint;
-
-    private AADB2CLogoutSuccessHandler aadb2CLogoutSuccessHandler;
-
-    private AADB2CFilter filter;
-
-    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint, AADB2CLogoutSuccessHandler successHandler,
-                                    AADB2CFilter filter) {
-        this.aadb2CEntryPoint = entryPoint;
-        this.aadb2CLogoutSuccessHandler = successHandler;
-        this.filter = filter;
-    }
-
-    @Override
-    public void configure(HttpSecurity http) throws Exception {
-        http.authorizeRequests()
-                .antMatchers("/", "/favicon.ico")
-                .permitAll()
-                .anyRequest()
-                .authenticated()
-                .and()
-                .exceptionHandling()
-                .authenticationEntryPoint(aadb2CEntryPoint)
-                .and()
-                .logout()
-                .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
-                .logoutSuccessHandler(aadb2CLogoutSuccessHandler).deleteCookies("JSESSIONID")
-                .and()
-                .csrf()
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .and()
-                .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
-    }
-}
-```
 
 ### To be continue...
