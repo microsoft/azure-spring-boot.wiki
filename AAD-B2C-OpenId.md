@@ -58,38 +58,57 @@ http.logoutSuccessHandler(new AADB2CLogoutSuccessHandler());
 
 With some minor configuration from `application.yml`, we can leverage these 3 beans and configuration our web application security easily. The AAD B2C configuration may looks like below:
 ```yaml
+server:
+  port: 8080
 azure:
   activedirectory:
     b2c:
-      tenant: ${your-tenant-name}
-      client-id: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+      tenant: panlib2c
+      client-id: 5d45e715-fba6-45f7-9457-464913849e86
       policies:
+        # Required
         sign-up-or-sign-in:
-          name: B2C_1_web-app-sign-up-or-in
-          redirect-uri: http://localhost:8080
+          name: B2C_1_sign-up-or-sign-in-all-attributes
+          redirect-uri: http://localhost:8080/ # Only absolute URL is supported
+        # Optional
+        password-reset:
+          name: B2C_1_web-app-password-reset
+          redirect-uri: http://localhost:8080/ # Only absolute URL is supported
+        # Optional
+        profile-edit:
+          name: B2C_1_web-app-profile-edit
+          redirect-uri: http://localhost:8080/ # Only absolute URL is supported
+      # Required
+      logout-success-url: http://localhost:8080/ # Only absolute URL is supported
+      # Optional
+      password-reset-url: http://localhost:8080/password-reset # Only absolute URL is supported
+      # Optional
+      profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
 ```
 
 Within this configuration, the AAD B2C starter will create these 3 beans in above from spring context, and then you can inject them to your web security configuration.
 ```java
+@Slf4j
+@EnableWebSecurity
+public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
+
     private AADB2CEntryPoint aadb2CEntryPoint;
 
     private AADB2CLogoutSuccessHandler aadb2CLogoutSuccessHandler;
 
-    private AADB2CFilter aadb2CFilter;
+    private AADB2CFilter filter;
 
-    // Constructor injection
-    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint,
-                                    AADB2CLogoutSuccessHandler successHandler,
+    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint, AADB2CLogoutSuccessHandler successHandler,
                                     AADB2CFilter filter) {
         this.aadb2CEntryPoint = entryPoint;
         this.aadb2CLogoutSuccessHandler = successHandler;
-        this.aadb2CFilter = filter;
+        this.filter = filter;
     }
 
     @Override
     public void configure(HttpSecurity http) throws Exception {
         http.authorizeRequests()
-                .antMatchers("/")
+                .antMatchers("/", "/favicon.ico")
                 .permitAll()
                 .anyRequest()
                 .authenticated()
@@ -105,7 +124,8 @@ Within this configuration, the AAD B2C starter will create these 3 beans in abov
                 .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                 .and()
                 .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
-    } 
+    }
+}
 ```
 
 ### To be continue...
