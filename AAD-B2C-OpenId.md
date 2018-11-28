@@ -63,20 +63,20 @@ server:
 azure:
   activedirectory:
     b2c:
-      tenant: panlib2c
-      client-id: 5d45e715-fba6-45f7-9457-464913849e86
+      tenant: ${your-tenant-id}
+      client-id: ${your-client-id}
       policies:
         # Required
         sign-up-or-sign-in:
-          name: B2C_1_sign-up-or-sign-in-all-attributes
+          name: ${your-policy-name}
           redirect-uri: http://localhost:8080/ # Only absolute URL is supported
         # Optional
         password-reset:
-          name: B2C_1_web-app-password-reset
+          name: ${your-policy-name}
           redirect-uri: http://localhost:8080/ # Only absolute URL is supported
         # Optional
         profile-edit:
-          name: B2C_1_web-app-profile-edit
+          name: ${your-policy-name}
           redirect-uri: http://localhost:8080/ # Only absolute URL is supported
       # Required
       logout-success-url: http://localhost:8080/ # Only absolute URL is supported
