@@ -1,33 +1,49 @@
 # Integrate AAD B2C OpenId Connect with Spring Security.
 
 ## Overview
-Almost all spring web applications are sensitive to security, they may leverage spring security framework to customizable authentication and access-control.
-Assume there is one web application with spring security. One use sign-in process may take the process in steps:
+Almost all spring web applications are sensitive to security, they may leverage spring security framework
+to customizable authentication and access-control. Assume there is one web application with spring
+security. One use sign-in process may take the process in steps:
 
 * A user is prompted to log in with a username and password.
 * The web application (successfully) verifies that the password is correct for the username.
 * The context information for that user is obtained.
 * A security context is established for the user.
-* The user proceeds, potentially to perform some operation which is potentially protected by an access control mechanism which checks the required permissions for the operation against the current security context information.
-* The web application need to implement the `UserDetailService` to produce and manage `User` and store it to `SecurityContextHolder`.
+* The user proceeds, potentially to perform some operation which is potentially protected by an access
+control mechanism which checks the required permissions for the operation against the current security
+context information.
+* The web application need to implement the `UserDetailService` to produce and manage `User` and store
+it to `SecurityContextHolder`.
 
-**But for now you may have a better choose of `UserDetailService` for web application, leverage AAD B2C as outSourcer and delegate the authentication to AAD B2C.**
+But for now you may have a better choice for web application security, leverage AAD B2C as outsourcer
+and delegate the authentication to AAD B2C.
 
-We may talk about the topic in differenct scenario for AAD B2C integration with spring security.
+## Sign In/Up/Out Scenario
 
-## Sign In/Up/Out
-### Direct workflow of customer application leverage AAD B2C.
+### Spring Security Configuration.
 
-![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
+Typically session `WebSecurityConfigurerAdapter` configuration may looks like below code. Assume that
+you have one web application deployed in Azure. It may be one simple web site like `Photo gallery`.
+The web site may allow users to upload photos, as well as something like `CRUD`. Like most web site, 
+there is one home page for everyone from internet, as well as one button named `Sign up or in`. We stop
+the story here and talk more details about `Sign up or in` Scenario.
 
-* First the user try to access protected resource from customer application.
-* Then the customer application will redirect to AAD B2C login page.
-* After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token and(or) code.
-* Customer application get the id_token and(or) code and mark the user authenticated.
+AAD B2C provides the `Policy` for such kind of `Sign up or in` scenario of web site. And take care of
+the processes like `Sign up` or `Sign in` transparently to web site. The only thing you need to do about
+`Sign in` is just redirecting the users to AAD B2C endpoint when users click that button. Different to
+spring security normal ways, there is no need to configure login like `formLogin` or `HttpBasic`.
 
-### Spring Security Web-Security Configuration.
+Fortunately our package make things easier when redirecting users to AAD B2C `Sign in` endpoint, as well
+as the scenario that accessing resource from web site without login. We provide one **Required** bean of 
+`authenticationEntryPoint` for security configuration. According to the concept of spring security, it
+acts when exceptions occur, and redirect to AAD B2C endpoint for `Sign in` process. After `Sign in`
+success, the AAD B2C will redirect the users back to one `Reply URL`. Then the process of `Sign in` from
+your web site complete. From web site side, only need to provide the AAD B2C policy name and `Reply URL`
+from `application.yml`.
 
-Typically session `WebSecurityConfigurerAdapter` configuration may looks like below code, we leverage `authenticationEntryPoint`, `logoutSuccessHandler` and `filter` when configuring `HttpSecurity`.
+The `Sign up` almost the same process as `Sign In`, we can skip this here.
+
+`logoutSuccessHandler` and `filter` when configuring `HttpSecurity`.
 
 ```java
 @Slf4j
@@ -69,6 +85,17 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
     }
 }
 ```
+
+### Direct workflow of customer application leverage AAD B2C.
+
+![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
+
+* First the user try to access protected resource from customer application.
+* Then the customer application will redirect to AAD B2C login page.
+* After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token
+and code.
+* Customer application get the id_token and(or) code and mark the user authenticated.
+
 
 ### Integration with Spring Security.
 
