@@ -185,6 +185,24 @@ and update authentication after redirecting users to `Reply URL` from AAD B2C en
 This is the default scenario in most cases for authenticated users. No surprise here and just update the users
 authentication as time passing.
 
+#### Default security filter Chain break down
+```
+Creating filter chain: any request, [
+    org.springframework.security.web.context.request.async.WebAsyncManagerIntegrationFilter@14e2e1c3,
+    org.springframework.security.web.context.SecurityContextPersistenceFilter@109d724c,
+    org.springframework.security.web.header.HeaderWriterFilter@51b1a8f6,
+    org.springframework.security.web.csrf.CsrfFilter@7103ab0, 
+    org.springframework.security.web.authentication.logout.LogoutFilter@48c3205a, 
+    com.microsoft.azure.spring.autoconfigure.b2c.AADB2CFilter@e93f3d5, 
+    org.springframework.security.web.savedrequest.RequestCacheAwareFilter@e4d2696, 
+    org.springframework.security.web.servletapi.SecurityContextHolderAwareRequestFilter@70242f38, 
+    org.springframework.security.web.authentication.AnonymousAuthenticationFilter@2b4786dd, 
+    org.springframework.security.web.session.SessionManagementFilter@1b005a0b, 
+    org.springframework.security.web.access.ExceptionTranslationFilter@cb0f763, 
+    org.springframework.security.web.access.intercept.FilterSecurityInterceptor@562457e1
+]
+```
+
 ## Direct workflow of customer application leverage AAD B2C.
 
 ![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
