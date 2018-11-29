@@ -18,7 +18,7 @@ it to `SecurityContextHolder`.
 But for now you may have a better choice for web application security, leverage AAD B2C as outsourcer
 and delegate the authentication to AAD B2C.
 
-## Spring Security Configuration.
+## Spring Security Integration
 
 #### Sign up/in/out
 
