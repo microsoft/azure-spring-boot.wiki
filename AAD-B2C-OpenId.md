@@ -34,7 +34,7 @@ the processes like `Sign up` or `Sign in` transparently to web site. The only th
 spring security normal ways, there is no need to configure login like `formLogin` or `HttpBasic`.
 
 Fortunately our package make things easier when redirecting users to AAD B2C `Sign in` endpoint, as well
-as the scenario that accessing resource from web site without login. We provide one **Required** bean of 
+as the scenario that accessing resource from web site without login. We provide one bean of 
 `authenticationEntryPoint` for security configuration. According to the concept of spring security, it
 acts when exceptions occur, and redirect to AAD B2C endpoint for `Sign in` process. After `Sign in`
 success, the AAD B2C will redirect the users back to one `Reply URL`. Then the process of `Sign in` from
@@ -157,6 +157,34 @@ azure:
       profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
 ```
 
+## Filter scenarios
+
+#### Filter policy reply scenario
+
+This scenario take care of the `Reply URL` redirecting from AAD B2C endpoint, includes but not limits to policies
+`Sign up or in`, `Password rest` and `Profile edit`. The `Reply URL` will contains query `code`, `state` and
+`id_token` when success, or `error` and `error_description`. The scenario handler will parse these information and
+start the process respectively.
+
+#### Filter password reset scenario
+
+This scenario only acts when users request `Password reset` with the `Password reset url` configured by web site.
+It will filter out the request to `Password reset url` and redirect users to AAD B2C endpoint to start the process.
+After the AAD B2C redirect users to `Reply URL`, it will start the `policy reply scenario` and update the
+authentication.
+
+#### Filter profile edit scenario
+
+This scenario interests `Profile edit` requests from users. Like password reset scenario, the web site need to
+configure `Profile edit url`. Then it will filter out the request to `Profile edit url` and redirect users to AAD
+B2C endpoint to start the process. The same as password reset scenario, it will start the `policy reply scenario`
+and update authentication after redirecting users to `Reply URL` from AAD B2C endpoint.
+
+#### Filter default scenario
+
+This is the default scenario in most cases for authenticated users. No surprise here and just update the users
+authentication as time passing.
+
 ## Direct workflow of customer application leverage AAD B2C.
 
 ![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
@@ -169,3 +197,7 @@ azure:
 ## Spring security workflow of customer application leverage AAD B2C.
 
 ![AAD-B2C-openId-spring-security](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-openid-workflow-with-sprint-security.png)
+
+## AAD B2C filter workflow
+
+![AAD-B2C-openId-filter](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-filter-workflow.png)
