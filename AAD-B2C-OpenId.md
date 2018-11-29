@@ -142,13 +142,13 @@ azure:
       policies:
         sign-up-or-sign-in: # Required
           name: ${your-policy-name}
-          redirect-uri: http://localhost:8080/     
+          reply-url: http://localhost:8080/     
         password-reset: # Optional
           name: ${your-policy-name}
-          redirect-uri: http://localhost:8080/
+          reply-url: http://localhost:8080/
         profile-edit: # Optional
           name: ${your-policy-name}
-          redirect-uri: http://localhost:8080/
+          reply-url: http://localhost:8080/
       # Required
       logout-success-url: http://localhost:8080/ # Only absolute URL is supported
       # Optional
