@@ -18,7 +18,7 @@ it to `SecurityContextHolder`.
 But for now you may have a better choice for web application security, leverage AAD B2C as outsourcer
 and delegate the authentication to AAD B2C.
 
-### Spring Security Configuration.
+## Spring Security Configuration.
 
 #### Sign up/in/out
 
@@ -66,13 +66,27 @@ redirect to web site from AAD B2C. It will process some important processes incl
 
 #### Password reset
 
-In process...
+For security consideration, we recommend users to reset your password every 3-6 months. The `Photo gallery`
+web site also need to provide one `Password reset` button for authenticated users. In previous section, the
+filter only take care of the `Reply URL` scenario from AAD B2C. It is simple to support the `Password Reset`
+scenario within that filter, with the configuration of `Password reset url` and `Reply URL` from
+`application.yml`.
+
+Straightforwardly, `Reply URL` is the redirect URL after password reset success. As `Password reset` is not
+the standard scenario of spring security, the web site need to specify the URL for `Password reset`. We 
+leverage the configuration `Password reset url` to archive this. That means if there is one request to the
+URL of `Password reset url`, the filter will consider that the authenticated users would like to change 
+password. Then the filter will redirect to AAD B2C endpoint to start the `Password reset` process. After 
+the process end successfully, the AAD B2C will redirect to the `Reply URL`, just like what we do from
+`Sign in` scenario.
 
 #### Profile edit
 
-In process...
+The scenario of `Profile edit` is almost the same process as `Password reset`. The web site also need to
+specify the URL for `Profile edit`, and the filter will redirect the users to AAD B2C endpoint to start
+the `Profile reeset` process.
 
-Within these 3 beans help, we can configure `HttpSecurity` for that web site like below.
+Eventually, within help of these 3 beans, we can configure `HttpSecurity` for that web site like below.
 
 ```java
 @Slf4j
@@ -143,7 +157,7 @@ azure:
       profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
 ```
 
-### Direct workflow of customer application leverage AAD B2C.
+## Direct workflow of customer application leverage AAD B2C.
 
 ![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
 
@@ -152,6 +166,6 @@ azure:
 * After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token and code.
 * Customer application get the id_token and(or) code and mark the user authenticated.
 
-### Spring security workflow of customer application leverage AAD B2C.
+## Spring security workflow of customer application leverage AAD B2C.
 
 ![AAD-B2C-openId-spring-security](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-openid-workflow-with-sprint-security.png)
