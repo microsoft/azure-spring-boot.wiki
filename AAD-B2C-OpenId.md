@@ -1,7 +1,7 @@
 # Integrate AAD B2C OpenId Connect with Spring Security.
 
 ## Overview
-Almost all spring web applications are sensitive to security, they may leverage spring security framework
+Almost all web applications are sensitive to security, they may leverage spring security framework
 to customizable authentication and access-control. Assume there is one web application with spring
 security. One use sign-in process may take the process in steps:
 
@@ -12,23 +12,121 @@ security. One use sign-in process may take the process in steps:
 * The user proceeds, potentially to perform some operation which is potentially protected by an access
 control mechanism which checks the required permissions for the operation against the current security
 context information.
-* The web application need to implement the `UserDetailService` to produce and manage `User` and store
-it to `SecurityContextHolder`.
-
-But for now you may have a better choice for web application security, leverage AAD B2C as outsourcer
-and delegate the authentication to AAD B2C.
+* The web application can leverage AAD B2C as the Id management service and delegate the authentication
+to AAD B2C. Then the web application can get rid of the Id/User management like DB based authentication
+and focus on its own logic.
 
 ## Spring Security Integration
 
-#### Sign up/in/out
-
-Typically session `WebSecurityConfigurerAdapter` configuration may looks like below code. Assume that
+Typically web security `WebSecurityConfigurerAdapter` configuration may looks like below code. Assume that
 you have one web application deployed in Azure. It may be one simple web site like `Photo gallery`.
 The web site may allow users to upload photos, as well as something like `CRUD`. Like most web site, 
-there is one home page for everyone from internet, as well as one button named `Sign up or in`. We stop
-the story here and talk more details about `Sign up or in` Scenario.
+there is one home page for everyone from internet, as well as one button named `Sign up or in`.
 
-AAD B2C provides the `Policy` for such kind of `Sign up or in` scenario of web site. And take care of
+```java
+@Slf4j
+@EnableWebSecurity
+public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
+
+    private AADB2CEntryPoint aadb2CEntryPoint;
+
+    private AADB2CLogoutSuccessHandler aadb2CLogoutSuccessHandler;
+
+    private AADB2CFilter filter;
+
+    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint, AADB2CLogoutSuccessHandler successHandler,
+                                    AADB2CFilter filter) {
+        this.aadb2CEntryPoint = entryPoint;
+        this.aadb2CLogoutSuccessHandler = successHandler;
+        this.filter = filter;
+    }
+
+    @Override
+    public void configure(HttpSecurity http) throws Exception {
+        http.authorizeRequests()
+                .antMatchers("/", "/favicon.ico")
+                .permitAll()
+                .anyRequest()
+                .authenticated()
+                .and()
+                .exceptionHandling()
+                .authenticationEntryPoint(aadb2CEntryPoint)
+                .and()
+                .logout()
+                .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
+                .logoutSuccessHandler(aadb2CLogoutSuccessHandler).deleteCookies("JSESSIONID")
+                .and()
+                .csrf()
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .and()
+                .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
+    }
+}
+```
+
+Leveraging AAD B2C as identify management service is simplify configured by the `application.yml`.
+Only `tenan`, `client-id`, `sign-up-or-sign-in` nad `logout-success-url` are required to configure.
+
+```yaml
+server:
+  port: 8080
+azure:
+  activedirectory:
+    b2c:
+      tenant: ${your-tenant-id}
+      client-id: ${your-client-id}
+      policies:
+        sign-up-or-sign-in: # Required
+          name: ${your-policy-name}
+          reply-url: http://localhost:8080/     
+        password-reset: # Optional
+          name: ${your-policy-name}
+          reply-url: http://localhost:8080/
+        profile-edit: # Optional
+          name: ${your-policy-name}
+          reply-url: http://localhost:8080/
+      # Required
+      logout-success-url: http://localhost:8080/ # Only absolute URL is supported
+      # Optional
+      password-reset-url: http://localhost:8080/password-reset # Only absolute URL is supported
+      # Optional
+      profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
+```
+
+## How it works
+
+#### Direct workflow of customer application leverage AAD B2C.
+
+Before we start to learn how above code works, we would like to introduce the basic workflow of 
+AAD B2C directly.
+
+![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
+
+* First the user try to access protected resource from customer application.
+* Then the customer application will redirect to AAD B2C login page.
+* After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token and code.
+* Customer application get the id_token and(or) code and mark the user authenticated.
+
+#### Spring security workflow of customer application leverage AAD B2C.
+
+Integration AAD B2C will involve one more layer between web application and AAD B2C service. It will accept
+the request from web site, do some filter work and redirect to AAD B2C endpoint which is transparent to
+web applications.
+
+![AAD-B2C-openId-spring-security](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-openid-workflow-with-sprint-security.png)
+
+#### AAD B2C filter workflow
+
+The filter of AAD B2C contains many different kinds of scenarios, for now we support `Policy reply`, 
+`Password reset`, `Profile edit` and `Default sceaniro` in filter.
+
+![AAD-B2C-openId-filter](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-filter-workflow.png)
+
+## Polices
+
+#### Sign up/in/out
+
+AAD B2C provides the `Policy` for such kind of `Sign up or in` scenario for web site. And take care of
 the processes like `Sign up` or `Sign in` transparently to web site. The only thing you need to do about
 `Sign in` is just redirecting the users to AAD B2C endpoint when users click that button. Different to
 spring security normal ways, there is no need to configure login like `formLogin` or `HttpBasic`.
@@ -88,75 +186,6 @@ the `Profile reeset` process.
 
 Eventually, within help of these 3 beans, we can configure `HttpSecurity` for that web site like below.
 
-```java
-@Slf4j
-@EnableWebSecurity
-public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
-
-    private AADB2CEntryPoint aadb2CEntryPoint;
-
-    private AADB2CLogoutSuccessHandler aadb2CLogoutSuccessHandler;
-
-    private AADB2CFilter filter;
-
-    public WebSecurityConfiguration(AADB2CEntryPoint entryPoint, AADB2CLogoutSuccessHandler successHandler,
-                                    AADB2CFilter filter) {
-        this.aadb2CEntryPoint = entryPoint;
-        this.aadb2CLogoutSuccessHandler = successHandler;
-        this.filter = filter;
-    }
-
-    @Override
-    public void configure(HttpSecurity http) throws Exception {
-        http.authorizeRequests()
-                .antMatchers("/", "/favicon.ico")
-                .permitAll()
-                .anyRequest()
-                .authenticated()
-                .and()
-                .exceptionHandling()
-                .authenticationEntryPoint(aadb2CEntryPoint)
-                .and()
-                .logout()
-                .logoutRequestMatcher(new AntPathRequestMatcher("/logout"))
-                .logoutSuccessHandler(aadb2CLogoutSuccessHandler).deleteCookies("JSESSIONID")
-                .and()
-                .csrf()
-                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
-                .and()
-                .addFilterBefore(filter, UsernamePasswordAuthenticationFilter.class);
-    }
-}
-```
-
-And the `application.yml` configuration.
-
-```yaml
-server:
-  port: 8080
-azure:
-  activedirectory:
-    b2c:
-      tenant: ${your-tenant-id}
-      client-id: ${your-client-id}
-      policies:
-        sign-up-or-sign-in: # Required
-          name: ${your-policy-name}
-          reply-url: http://localhost:8080/     
-        password-reset: # Optional
-          name: ${your-policy-name}
-          reply-url: http://localhost:8080/
-        profile-edit: # Optional
-          name: ${your-policy-name}
-          reply-url: http://localhost:8080/
-      # Required
-      logout-success-url: http://localhost:8080/ # Only absolute URL is supported
-      # Optional
-      password-reset-url: http://localhost:8080/password-reset # Only absolute URL is supported
-      # Optional
-      profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
-```
-
 ## Filter scenarios
 
 #### Filter policy reply scenario
@@ -202,20 +231,3 @@ Creating filter chain: any request, [
     org.springframework.security.web.access.intercept.FilterSecurityInterceptor@562457e1
 ]
 ```
-
-## Direct workflow of customer application leverage AAD B2C.
-
-![AAD B2C openId native work flow](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-workflow.png)
-
-* First the user try to access protected resource from customer application.
-* Then the customer application will redirect to AAD B2C login page.
-* After login success, AAD B2C will redirect to reply URL (registry in AAD application) with id_token and code.
-* Customer application get the id_token and(or) code and mark the user authenticated.
-
-## Spring security workflow of customer application leverage AAD B2C.
-
-![AAD-B2C-openId-spring-security](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-sign-in-or-up-openid-workflow-with-sprint-security.png)
-
-## AAD B2C filter workflow
-
-![AAD-B2C-openId-filter](https://github.com/Incarnation-p-lee/spring-security-example/blob/master/b2c-filter-workflow.png)
