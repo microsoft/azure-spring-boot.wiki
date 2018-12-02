@@ -65,7 +65,7 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
 ```
 
 Leveraging AAD B2C as identify management service is simplify configured by the `application.yml`.
-Only `tenan`, `client-id`, `sign-up-or-sign-in` nad `logout-success-url` are required to configure.
+Only `tenan`, `client-id`, `sign-up-or-sign-in` and `logout-success-url` are required to configure.
 
 ```yaml
 server:
