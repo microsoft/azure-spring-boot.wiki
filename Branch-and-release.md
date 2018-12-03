@@ -23,7 +23,7 @@
 |                  |                          | ...             | ...                    |
 |                  |                          |                 |                        |
 
-`*` means we are working on this tag.
+`*` means we are working on this tag, and please update this table at the end of release.
 
 
 ## Steps of Spring version upgrade
