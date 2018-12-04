@@ -49,7 +49,7 @@ public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
                 .anyRequest()
                 .authenticated()
                 .and()
-                .exceptionHandling()
+                .httpBasic()
                 .authenticationEntryPoint(aadb2CEntryPoint)
                 .and()
                 .logout()
@@ -126,18 +126,13 @@ The filter of AAD B2C contains many different kinds of scenarios, for now we sup
 
 #### Sign up/in/out
 
-AAD B2C provides the `Policy` for such kind of `Sign up or in` scenario for web site. And take care of
-the processes like `Sign up` or `Sign in` transparently to web site. The only thing you need to do about
-`Sign in` is just redirecting the users to AAD B2C endpoint when users click that button. Different to
-spring security normal ways, there is no need to configure login like `formLogin` or `HttpBasic`.
-
-Fortunately our package make things easier when redirecting users to AAD B2C `Sign in` endpoint, as well
-as the scenario that accessing resource from web site without login. We provide one bean of 
+AAD B2C provides the `Policy` for such kind of `Sign up or in` scenario for web site. Fortunately our
+package make the things easier when redirecting users to AAD B2C `Sign in` endpoint, as well as the
+scenario that accessing resource from web site without login. We provide one bean of
 `authenticationEntryPoint` for security configuration. According to the concept of spring security, it
-acts when exceptions occur, and redirect to AAD B2C endpoint for `Sign in` process. After `Sign in`
-success, the AAD B2C will redirect the users back to one `Reply URL`. Then the process of `Sign in` from
-your web site complete. From web site side, only need to provide the AAD B2C policy name and `Reply URL`
-from `application.yml`.
+works with `httpBasic` as web site entry point, and redirect to AAD B2C endpoint for `Sign in` process.
+After success, the AAD B2C will redirect the users back to one registered `Reply URL`. Only need to
+provide the AAD B2C policy name and `Reply URL` from your `application.yml`.
 
 The `Sign up` almost the same process as `Sign In`, we can skip this here.
 
@@ -145,16 +140,13 @@ For `Sign out` scenario with security consideration, there is one extra thing we
 spring security standard logout process. We should tell the AAD B2C that the token of the logout user
 is invalid after logout from web site successfully. One `LogoutSuccessHandler` bean is also provided to
 archive this. It will redirect to AAD B2C endpoint for invalidating current user token transparently, and
-then redirect user to the `Reply URL` like `Sign in` process. No surprise here and only need to configure
-that from your `application.yml`.
+then redirect user to the `Reply URL` like `Sign in` process.
 
-Here comes the most important part of how we obtain JWT from AAD B2C endpoint. When users `Sign in`
-successfully from AAD B2C endpoint, the users will be redirect to one registered `Reply URL` from AAD B2C.
-Actually it may contains 2 steps. First the AAD B2C redirect to the `Reply URL` with query `state`, `code`
-and `id_token`. Some mess may need to take care like `id_token` validation, `UserPrincipal` creation.
-Second redirect users to the `Referer` url before redirect to AAD B2C `Sign in` endpoint. Following the
-convention of spring security, we provide one `Filter` to archive this. It will take care of all `Reply URL`
-redirect to web site from AAD B2C. It will process some important processes include but not limit to:
+The most important part is about how we obtain JWT from AAD B2C endpoint. Actually it may contains 2
+steps. First the AAD B2C redirect to the `Reply URL` with query `state`, `code` and `id_token`. Second
+it redirects users to the `Referer` url before redirect to AAD B2C `Sign in` endpoint. Following the
+convention of spring security, we provide one `Filter` to archive this. It will process some important
+processes include but not limit to:
 
 * Validate the result from AAD B2C.
 * Obtain the query from `Reply URL`.
@@ -164,27 +156,21 @@ redirect to web site from AAD B2C. It will process some important processes incl
 
 #### Password reset
 
-For security consideration, we recommend users to reset your password every 3-6 months. The `Photo gallery`
-web site also need to provide one `Password reset` button for authenticated users. In previous section, the
-filter only take care of the `Reply URL` scenario from AAD B2C. It is simple to support the `Password Reset`
-scenario within that filter, with the configuration of `Password reset url` and `Reply URL` from
-`application.yml`.
+For security consideration, we recommend users to reset your password every 3-6 months. In previous
+section, the filter only take care of the `Reply URL` scenario from AAD B2C. It is simple to support
+the `Password Reset` scenario within that filter.
 
-Straightforwardly, `Reply URL` is the redirect URL after password reset success. As `Password reset` is not
-the standard scenario of spring security, the web site need to specify the URL for `Password reset`. We 
-leverage the configuration `Password reset url` to archive this. That means if there is one request to the
-URL of `Password reset url`, the filter will consider that the authenticated users would like to change 
-password. Then the filter will redirect to AAD B2C endpoint to start the `Password reset` process. After 
-the process end successfully, the AAD B2C will redirect to the `Reply URL`, just like what we do from
-`Sign in` scenario.
+Straightforwardly, `Reply URL` is the redirect URL after password reset success. As `Password reset` is
+not the standard scenario of spring security, the web site need to specify the URL for `Password reset`.
+That means if there is one request to the URL of `Password reset url`, the filter will consider that
+the authenticated users would like to change password, and then redirect to AAD B2C endpoint to start
+the `Password reset` process. After the process end successfully, the AAD B2C will redirect to the
+`Reply URL`, just like what we do from `Sign in` scenario.
 
 #### Profile edit
 
-The scenario of `Profile edit` is almost the same process as `Password reset`. The web site also need to
-specify the URL for `Profile edit`, and the filter will redirect the users to AAD B2C endpoint to start
-the `Profile reeset` process.
-
-Eventually, within help of these 3 beans, we can configure `HttpSecurity` for that web site like below.
+The scenario of `Profile edit` is the same as `Password reset`. The web site need to specify the URL
+for `Profile edit`, and then start the `Profile reeset` process.
 
 ## Filter scenarios
 
