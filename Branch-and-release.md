@@ -2,8 +2,8 @@
 
 | Branch           | Version                  | Tags            | Spring Boot Version    | 
 | :--------------: | :----------------------: | :-------------: | :--------------------: | 
-| master           | 2.2.0.BUILD-SNAPSHOT     |                 | 2.1.0.RELEASE          | 
-| 2.1.x            | 2.1.0.BUILD-SNAPSHOT     |*2.1.0.M1        | 2.1.0.RELEASE          | 
+| master           | 2.1.1.BUILD-SNAPSHOT     |*2.1.1           | 2.1.0.RELEASE          | 
+|                  |                          | 2.1.0           | 2.1.0.RELEASE          | 
 |                  |                          | ...             | ...                    |
 | 2.0.x            | 2.0.8.BUILD-SNAPSHOT     |*2.0.8.M1        | 2.0.3.RELEASE          | 
 |                  |                          | 2.0.7           | 2.0.3.RELEASE          |
