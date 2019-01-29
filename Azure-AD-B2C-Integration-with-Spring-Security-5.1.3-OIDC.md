@@ -225,7 +225,7 @@ azure:
         profile-edit: # Optional
           name: ${your-policy-name}
           reply-url: http://localhost:8080/
-      # Required
+      # Optional
       logout-success-url: http://localhost:8080/ # Only absolute URL is supported
       # Optional
       password-reset-url: http://localhost:8080/password-reset # Only absolute URL is supported
