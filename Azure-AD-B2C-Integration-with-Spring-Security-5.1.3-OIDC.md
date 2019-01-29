@@ -203,3 +203,32 @@ The end user need to add the `AADB2CProfileEditingFilter` after `OAuth2LoginAuth
 ```java
 .addFilterAfter(b2cProfileEditingFilter, OAuth2LoginAuthenticationFilter.class)
 ```
+
+#### User Configuration from application.yml
+```yaml
+server:
+  port: 8080
+azure:
+  activedirectory:
+    b2c:
+      oidc-enabled: true # Use OIDC by default
+      tenant: ${your-tenant-id}
+      client-id: ${your-client-id}
+      client-secret: ${your-client-secret}
+      policies:
+        sign-up-or-sign-in: # Required
+          name: ${your-policy-name}
+          reply-url: http://localhost:8080/     
+        password-reset: # Optional
+          name: ${your-policy-name}
+          reply-url: http://localhost:8080/
+        profile-edit: # Optional
+          name: ${your-policy-name}
+          reply-url: http://localhost:8080/
+      # Required
+      logout-success-url: http://localhost:8080/ # Only absolute URL is supported
+      # Optional
+      password-reset-url: http://localhost:8080/password-reset # Only absolute URL is supported
+      # Optional
+      profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
+```
