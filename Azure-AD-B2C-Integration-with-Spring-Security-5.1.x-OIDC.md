@@ -148,22 +148,13 @@ appropriate destination. So there is only one thing need to do here.
 
 * Provide one bean `LogoutSuccessHandler` to invalid the token from AAD B2C.
 
-#### Password Reset
-Password reset scenario has not out-of-box support as we know. To integrate with spring security, we may need
-some other invasion to user code. One native way to reach this is to customize one `OncePerRequestFilter` with
-the configurable processing url. Just like what spring security `OAuth2LoginAuthenticationFilter` does, the
-`Filter` will take care any request matching the process url, and start the process of password reset. Of
-cause, the `Filter` should be located after `OAuth2LoginAuthenticationFilter`.
+#### Password Reset and Profile Edit
+Azure AD B2C treats policies as one OAuth2 provider. The policies `password-reset` and `profile-edit` can also be
+the OAuth2 `ClientRegistration` in spring security. Just like want we do for policy `sign-up-or-in`, we should add
+both `password-reset` and `profile-edit` polices to `ClientRegistrationRepository`, and the `Oauth2AuthorizationXXX`
+will take good care of the rest part.
 
-* Provide one bean `AADB2CPasswordResetFilter` to process the scenario of password reset.
-
-#### Profile Editing
-Almost the same as Password reset scenario, profile editing also need to customize one `OncePerRequestFilter`
-the configurable processing url. Just like what we have done for `AADB2CPasswordResetFilter`, the `Filter`
-will take care any request matching the process url, and start the process of profile editing. Of
-cause, the `Filter` should be located after `OAuth2LoginAuthenticationFilter`.
-
-* Provide one bean `AADB2CProfileEditingFilter` to process the scenario of profile editing.
+* Registry the `password-reset` and `profile-edit` policies to above `ClientRegistrationRepository`.
 
 ### What's the Impact to User
 
@@ -188,47 +179,65 @@ The end user need to specific the `LogoutSuccessHandler` when configure `WebSecu
 .logoutSuccessHandler(b2cLogoutSuccessHandler)
 ```
 
-#### Password Reset
-The end user need to add the `AADB2CPasswordResetFilter` after `OAuth2LoginAuthenticationFilter` when configure
-`WebSecurityConfigurationAdapter` if necessary.
+#### Password Reset and Profile Edit
+By default, the `OAuth2AuthorizationRequestRedirectFilter` will use `/oauth2/authorization/{registrationId}` as
+the processing url. We register the `registrationId` with policy value from portal `User flow`. So the user must
+be aware of the processing url for each policy is `/oauth2/authorization/{policy-name}` if you would like to do
+some customize work(Like customize the log in page).
+
+#### Overall Impact to User Code
+
+* Configure `WebSecurityConfigureAdaptor`.
 
 ```java
-.addFilterAfter(b2cPasswordResetFilter, OAuth2LoginAuthenticationFilter.class)
+@EnableWebSecurity
+public class WebSecurityConfiguration extends WebSecurityConfigurerAdapter {
+
+    private final AADB2CProperties properties;
+
+    private final AADB2CLogoutSuccessHandler logoutSuccessHandler;
+
+    private final AADB2CAuthorizationRequestResolver requestResolver;
+
+    public WebSecurityConfiguration(AADB2CProperties properties,
+                                    AADB2CLogoutSuccessHandler logoutSuccessHandler,
+                                    AADB2CAuthorizationRequestResolver requestResolver) {
+        this.properties = properties;
+        this.logoutSuccessHandler = logoutSuccessHandler;
+        this.requestResolver = requestResolver;
+    }
+
+    @Override
+    protected void configure(HttpSecurity http) throws Exception {
+        http
+                .authorizeRequests()
+                .anyRequest().authenticated()
+                .and()
+                .logout().logoutSuccessHandler(logoutSuccessHandler)
+                .and()
+                .oauth2Login()
+                .loginProcessingUrl(properties.getLoginProcessingUrl())
+                .authorizationEndpoint().authorizationRequestResolver(requestResolver)
+        ;
+    }
+}
 ```
 
-#### Password Reset
-The end user need to add the `AADB2CProfileEditingFilter` after `OAuth2LoginAuthenticationFilter` when configure
-`WebSecurityConfigurationAdapter` if necessary.
+* Configure `application.yml` to enable the auto-configuration.
 
-```java
-.addFilterAfter(b2cProfileEditingFilter, OAuth2LoginAuthenticationFilter.class)
-```
-
-#### User Configuration from application.yml
 ```yaml
 server:
   port: 8080
 azure:
   activedirectory:
     b2c:
-      oidc-enabled: true # Use OIDC by default
-      tenant: ${your-tenant-id}
+      tenant: ${your-tenant-name}
       client-id: ${your-client-id}
       client-secret: ${your-client-secret}
+      reply-url: http://localhost:8080/home # should be absolute url.
+      logout-success-url: http://localhost:8080/login
       policies:
-        sign-up-or-sign-in: # Required
-          name: ${your-policy-name}
-          reply-url: http://localhost:8080/     
-        password-reset: # Optional
-          name: ${your-policy-name}
-          reply-url: http://localhost:8080/
-        profile-edit: # Optional
-          name: ${your-policy-name}
-          reply-url: http://localhost:8080/
-      # Optional
-      logout-success-url: http://localhost:8080/ # Only absolute URL is supported
-      # Optional
-      password-reset-url: http://localhost:8080/password-reset # Only absolute URL is supported
-      # Optional
-      profile-edit-url: http://localhost:8080/profile-edit # Only absolute URL is supported
+        sign-up-or-sign-in: ${your-sign-up-or-in-policy-value}
+        profile-edit: ${your-profile-edit-policy-value}
+        password-reset: ${your-password-reset-policy-value}
 ```
