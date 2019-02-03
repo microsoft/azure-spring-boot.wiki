@@ -1,4 +1,4 @@
-# B2C Integration with Spring Security 5.1.3 OIDC
+# B2C Integration with Spring Security 5.1.x OIDC
 
 ## Overview
 Almost all web applications are sensitive to security, they may leverage spring security framework
