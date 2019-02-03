@@ -185,7 +185,7 @@ the processing url. We register the `registrationId` with policy value from port
 be aware of the processing url for each policy is `/oauth2/authorization/{policy-name}` if you would like to do
 some customize work(Like customize the log in page).
 
-#### Overall Impact to User Code
+### Overall Impact to User Code
 
 * Configure `WebSecurityConfigureAdaptor`.
 
