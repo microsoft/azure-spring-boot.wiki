@@ -40,3 +40,13 @@ Take spring version `2.2.0.RELEASE` as example
 release the final version `2.2.0.RELEASE`.
 * Finally, update branch `2.1.x` version to `2.2.1.BUILD-SNAPSHOT` and upgrade spring version to
 `2.2.1.RELEASE`.
+
+## Milestone package release process
+
+This scenario almost for new module/feature, please follow the steps carefully.
+
+* Update other packages version to next release like from `2.1.7.BUILD-SNAPSHOT` to `2.1.7`.
+* Release other packages with version `2.1.7`.
+* Update new package version to `2.1.8.M1`, which depends on `2.1.7`.
+* Release new package version with `2.1.8.M1`.
+* Update all package version to `2.1.8.BUILD-SNAPSHOT`.
