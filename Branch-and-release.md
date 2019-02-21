@@ -50,3 +50,5 @@ This scenario almost for new module/feature, please follow the steps carefully.
 * Update new package version to `2.1.8.M1`, which depends on `2.1.7`.
 * Release new package version with `2.1.8.M1`.
 * Update all package version to `2.1.8.BUILD-SNAPSHOT`.
+* After some time, you can release new package like `2.1.8.M2` ...
+* Finally when stable enough, all package will release to next version `2.1.8`.
